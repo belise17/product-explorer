@@ -10,6 +10,7 @@ export async function fetchProducts({
     params: { limit, skip },
     signal,
   })
+
   return data
 }
 
@@ -22,6 +23,7 @@ export async function fetchCategories({ signal } = {}) {
   const { data } = await api.get("/products/category-list", {
     signal,
   })
+
   return data
 }
 
@@ -31,8 +33,12 @@ export async function fetchProductsByCategory(
 ) {
   const { data } = await api.get(
     `/products/category/${encodeURIComponent(category)}`,
-    { params: { limit, skip }, signal }
+    {
+      params: { limit, skip },
+      signal,
+    }
   )
+
   return data
 }
 
@@ -44,6 +50,7 @@ export async function searchProducts(
     params: { q: query, limit, skip },
     signal,
   })
+
   return data
 }
 

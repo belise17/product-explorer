@@ -27,13 +27,11 @@ function ProductsPage({ onSelectProduct }) {
   const limit = 12
   const skip = (page - 1) * limit
 
-  // Products query key
   const productsQueryKey = [
     "products",
     { category, query, limit, skip },
   ]
 
-  // Fetch products using custom React Query hook
   const {
     data,
     isPending,
@@ -47,17 +45,14 @@ function ProductsPage({ onSelectProduct }) {
     skip,
   })
 
-  // Fetch categories using useQuery
   const {
     data: categories = [],
     isPending: categoriesLoading,
   } = useQuery({
     queryKey: ["categories"],
-    queryFn: ({ signal }) =>
-      fetchCategories({ signal }),
+    queryFn: ({ signal }) => fetchCategories({ signal }),
   })
 
-  // Reset page when filters change
   useEffect(() => {
     setPage(1)
   }, [category, query])
@@ -65,23 +60,18 @@ function ProductsPage({ onSelectProduct }) {
   const products = data?.products || []
   const totalPages = Math.ceil((data?.total || 0) / limit)
 
-  // Add product mutation
   const addProductMutation = useMutation({
     mutationFn: createProduct,
-
     onSuccess: (created) => {
-      queryClient.setQueryData(
-        productsQueryKey,
-        (oldData) => {
-          if (!oldData) return oldData
+      queryClient.setQueryData(productsQueryKey, (oldData) => {
+        if (!oldData) return oldData
 
-          return {
-            ...oldData,
-            products: [created, ...oldData.products],
-            total: oldData.total + 1,
-          }
+        return {
+          ...oldData,
+          products: [created, ...oldData.products],
+          total: oldData.total + 1,
         }
-      )
+      })
 
       setNewTitle("")
       setNewPrice("")
@@ -89,7 +79,6 @@ function ProductsPage({ onSelectProduct }) {
     },
   })
 
-  // Delete product mutation with optimistic update
   const deleteProductMutation = useMutation({
     mutationFn: deleteProduct,
 
@@ -101,20 +90,17 @@ function ProductsPage({ onSelectProduct }) {
       const previousData =
         queryClient.getQueryData(productsQueryKey)
 
-      queryClient.setQueryData(
-        productsQueryKey,
-        (oldData) => {
-          if (!oldData) return oldData
+      queryClient.setQueryData(productsQueryKey, (oldData) => {
+        if (!oldData) return oldData
 
-          return {
-            ...oldData,
-            products: oldData.products.filter(
-              (product) => product.id !== id
-            ),
-            total: Math.max(0, oldData.total - 1),
-          }
+        return {
+          ...oldData,
+          products: oldData.products.filter(
+            (product) => product.id !== id
+          ),
+          total: Math.max(0, oldData.total - 1),
         }
-      )
+      })
 
       return { previousData }
     },
@@ -129,7 +115,6 @@ function ProductsPage({ onSelectProduct }) {
     },
   })
 
-  // Add product handler
   function handleAddProduct(event) {
     event.preventDefault()
     setValidationError("")
@@ -147,13 +132,11 @@ function ProductsPage({ onSelectProduct }) {
     })
   }
 
-  // Delete product handler
   function handleDelete(event, id) {
     event.stopPropagation()
     deleteProductMutation.mutate(id)
   }
 
-  // Keyboard navigation
   function handleProductKeyDown(event, id) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault()
@@ -164,65 +147,89 @@ function ProductsPage({ onSelectProduct }) {
   return (
     <main className="container">
 
-      {/* All Products */}
-      <section className="products-section">
-
+      {/* Categories */}
+      <section className="categories-section">
         <div className="section-heading">
-          <h2>Products/categories</h2>
+          <h2>Categories</h2>
+        </div>
+
+        {categoriesLoading ? (
+          <p className="loading">Loading categories...</p>
+        ) : (
+          <div className="categories-list">
+            <button
+              className={!category ? "active-category" : ""}
+              onClick={() => setCategory("")}
+            >
+              All Categories
+            </button>
+
+            {categories.map((item) => (
+              <button
+                key={item}
+                className={
+                  category === item ? "active-category" : ""
+                }
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Products */}
+      <section className="products-section">
+        <div className="section-heading">
+          <h2>Products</h2>
           <span>{data?.total || 0} products</span>
         </div>
 
+        {/* Search */}
+        <section className="toolbar">
+          <input
+            type="search"
+            placeholder="Search products..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </section>
+
         {isFetching && !isPending && (
-          <p className="loading">
-            Refreshing products...
-          </p>
+          <p className="loading">Refreshing products...</p>
         )}
 
         {isPending && (
-          <p className="loading">
-            Loading products...
-          </p>
+          <p className="loading">Loading products...</p>
         )}
 
         {isError && (
-          <p className="error">
-            Error: {error?.message}
-          </p>
+          <p className="error">Error: {error?.message}</p>
         )}
 
         {!isPending && !isError && (
           <>
             <div className="products-grid">
-
               {products.map((product) => (
                 <article
                   className="product-card"
                   key={product.id}
-                  onClick={() =>
-                    onSelectProduct(product.id)
-                  }
+                  onClick={() => onSelectProduct(product.id)}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(event) =>
-                    handleProductKeyDown(
-                      event,
-                      product.id
-                    )
+                    handleProductKeyDown(event, product.id)
                   }
                 >
-                  <img
-                    src={product.thumbnail}
-                    alt={product.title}
-                  />
+                  <img src={product.thumbnail} alt={product.title} />
 
                   <div className="product-info">
-
                     <span className="category">
                       {product.category}
                     </span>
 
                     <h3>{product.title}</h3>
-
                     <p>{product.description}</p>
 
                     <div className="product-bottom">
@@ -245,27 +252,19 @@ function ProductsPage({ onSelectProduct }) {
                     <p className="view-details">
                       Click to view product details →
                     </p>
-
                   </div>
                 </article>
               ))}
-
             </div>
 
             {products.length === 0 && (
-              <p className="empty-message">
-                No products found.
-              </p>
+              <p className="empty-message">No products found.</p>
             )}
 
-            {/* Pagination */}
             <div className="pagination">
-
               <button
                 disabled={page === 1}
-                onClick={() =>
-                  setPage((current) => current - 1)
-                }
+                onClick={() => setPage((current) => current - 1)}
               >
                 Previous
               </button>
@@ -275,67 +274,26 @@ function ProductsPage({ onSelectProduct }) {
               </span>
 
               <button
-                disabled={
-                  page >= totalPages || totalPages === 0
-                }
-                onClick={() =>
-                  setPage((current) => current + 1)
-                }
+                disabled={page >= totalPages || totalPages === 0}
+                onClick={() => setPage((current) => current + 1)}
               >
                 Next
               </button>
-
             </div>
           </>
         )}
-
-      </section>
-
-      {/* Search and Categories */}
-      <section className="toolbar">
-
-        <input
-          type="search"
-          placeholder="Search products..."
-          value={query}
-          onChange={(event) =>
-            setQuery(event.target.value)
-          }
-        />
-
-        <select
-          value={category}
-          onChange={(event) =>
-            setCategory(event.target.value)
-          }
-          disabled={categoriesLoading}
-        >
-          <option value="">All Categories</option>
-
-          {categories.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-
-        </select>
-
       </section>
 
       {/* Add Product */}
       <section className="add-section">
-
         <h2>Add a Product</h2>
 
         <form onSubmit={handleAddProduct}>
-
           <input
             type="text"
             placeholder="Product name"
             value={newTitle}
-            onChange={(event) =>
-              setNewTitle(event.target.value)
-            }
+            onChange={(event) => setNewTitle(event.target.value)}
           />
 
           <input
@@ -344,9 +302,7 @@ function ProductsPage({ onSelectProduct }) {
             step="0.01"
             placeholder="Price"
             value={newPrice}
-            onChange={(event) =>
-              setNewPrice(event.target.value)
-            }
+            onChange={(event) => setNewPrice(event.target.value)}
           />
 
           <button
@@ -357,7 +313,6 @@ function ProductsPage({ onSelectProduct }) {
               ? "Adding..."
               : "Add Product"}
           </button>
-
         </form>
 
         {validationError && (
@@ -381,9 +336,7 @@ function ProductsPage({ onSelectProduct }) {
             Product added successfully!
           </p>
         )}
-
       </section>
-
     </main>
   )
 }
